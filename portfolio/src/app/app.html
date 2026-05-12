@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UX Portfolio</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&family=Playfair+Display:ital@1&display=swap" rel="stylesheet" />
+</head>
+<body>
+
+<!-- WATERCOLOUR BACKGROUND -->
+<canvas id="sky-canvas"></canvas>
+<div class="wc-layer">
+  <div class="wc-blob"></div>
+  <div class="wc-blob"></div>
+  <div class="wc-blob"></div>
+  <div class="wc-blob"></div>
+  <div class="wc-blob"></div>
+</div>
+
+  <!-- NAV -->
+  <nav>
+    <a class="nav-logo" routerLink="/">michellengu</a>
+    <ul class="nav-links">
+      <li><a routerLink="/projects" routerLinkActive="active-link">Projects</a></li>
+      <li><a routerLink="/visuals" routerLinkActive="active-link">Visuals</a></li>
+      <li><a routerLink="/about" routerLinkActive="active-link">About</a></li>
+    </ul>
+  </nav>
+<main id="app">
+  <router-outlet/>
+</main>
+
+
+  <!-- Footer for main pages -->
+  <div id="main-footer">
+    <footer>Copyright © Michelle Ngu · Built with care</footer>
+  </div>
+
+<script>
+  /* ─── BRUSH STROKE CANVAS ANIMATION ─── */
+  const canvas = document.getElementById('sky-canvas');
+  const ctx = canvas.getContext('2d');
+  let strokes = [];
+  let animFrame;
+
+  function resize() {
+    canvas.width  = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  class BrushStroke {
+    constructor() { this.reset(); }
+    reset() {
+      this.x      = Math.random() * canvas.width;
+      this.y      = Math.random() * canvas.height;
+      this.length = 180 + Math.random() * 320;
+      this.angle  = (Math.random() * 0.4 - 0.2) + (Math.random() > .5 ? 0 : Math.PI);
+      this.width  = 28 + Math.random() * 60;
+      this.prog   = 0;
+      this.speed  = .003 + Math.random() * .004;
+      this.alpha  = 0;
+      this.maxAlpha = .04 + Math.random() * .07;
+      this.life   = 0;
+      this.maxLife = 220 + Math.random() * 160;
+      const palettes = [
+        [200, 223, 245],   // sky
+        [245, 214, 214],   // blush
+        [200, 234, 217],   // mint
+        [220, 211, 240],   // lavender
+        [253, 228, 200],   // peach
+        [255, 255, 255],   // white
+      ];
+      this.rgb = palettes[Math.floor(Math.random() * palettes.length)];
+    }
+    draw() {
+      this.life++;
+      if (this.life < this.maxLife * .1) {
+        this.alpha = (this.life / (this.maxLife * .1)) * this.maxAlpha;
+      } else if (this.life > this.maxLife * .75) {
+        this.alpha = ((this.maxLife - this.life) / (this.maxLife * .25)) * this.maxAlpha;
+      }
+      if (this.prog < 1) this.prog = Math.min(1, this.prog + this.speed);
+
+      const endX = this.x + Math.cos(this.angle) * this.length * this.prog;
+      const endY = this.y + Math.sin(this.angle) * this.length * this.prog;
+
+      // Bristle effect
+      const bristles = 6;
+      for (let b = 0; b < bristles; b++) {
+        const offset = (b - bristles/2) * (this.width / bristles);
+        const perpX = Math.cos(this.angle + Math.PI/2) * offset;
+        const perpY = Math.sin(this.angle + Math.PI/2) * offset;
+        const waver = (Math.sin(this.life * .04 + b) * 3);
+
+        ctx.beginPath();
+        ctx.moveTo(this.x + perpX, this.y + perpY);
+
+        // Bezier for natural brush curve
+        const cx1 = this.x + perpX + Math.cos(this.angle) * this.length * .4 + waver;
+        const cy1 = this.y + perpY + Math.sin(this.angle) * this.length * .4 + waver;
+        ctx.quadraticCurveTo(cx1, cy1, endX + perpX, endY + perpY);
+
+        const bAlpha = this.alpha * (1 - Math.abs(b - bristles/2) / (bristles/2) * .6);
+        ctx.strokeStyle = `rgba(${this.rgb[0]},${this.rgb[1]},${this.rgb[2]},${bAlpha})`;
+        ctx.lineWidth   = 2 + Math.random() * 2;
+        ctx.lineCap     = 'round';
+        ctx.stroke();
+      }
+      return this.life < this.maxLife;
+    }
+  }
+
+  // Seed initial strokes
+  for (let i = 0; i < 14; i++) {
+    const s = new BrushStroke();
+    s.life = Math.floor(Math.random() * s.maxLife);
+    s.prog = Math.random();
+    strokes.push(s);
+  }
+
+  function loop() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    strokes = strokes.filter(s => s.draw());
+    while (strokes.length < 14) strokes.push(new BrushStroke());
+    animFrame = requestAnimationFrame(loop);
+  }
+  loop();
+</script>
+</body>
+</html>
